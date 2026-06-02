@@ -1,6 +1,7 @@
 import argparse
 import numpy as np
 import onnx
+import threading
 import tvm
 from tvm import relax
 from tvm.relax.frontend.onnx import from_onnx
@@ -35,5 +36,30 @@ data = tvm.runtime.tensor(np.random.rand(1, 3, 224, 224).astype("float32"), dev)
 # # gpu_out = vm["main"](gpu_data, *gpu_params).numpy()
 # gpu_out = vm["main"](data).numpy()
 
-timing_res = vm.time_evaluator("main", dev, repeat = 1000)(data)
+for _ in range(50):
+    vm["main"](data)
+
+freq_samples = []
+stop_freq = threading.Event()
+
+def read_freq():
+    while not stop_freq.is_set():
+        try:
+            with open("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq") as f:
+                freq_samples.append(int(f.read()) // 1000)
+        except OSError:
+            pass
+        stop_freq.wait(0.1)
+
+freq_thread = threading.Thread(target=read_freq, daemon=True)
+freq_thread.start()
+
+timing_res = vm.time_evaluator("main", dev, number=1, repeat = 200)(data) 
+
+stop_freq.set()
+freq_thread.join()    
+
 print(type(timing_res), timing_res)
+
+if freq_samples:
+    print(f"CPU freq during benchmark: min={min(freq_samples)} MHz, max={max(freq_samples)} MHz")
