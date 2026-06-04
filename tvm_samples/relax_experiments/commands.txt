@@ -1,0 +1,4 @@
+1. download model from https://github.com/onnx/models/blob/main/Computer_Vision/googlenet_Opset16_torch_hub/googlenet_Opset16.onnx
+2. tune it: python ./classify_image.py --model ./googlenet_Opset16.onnx.so --image ./cat.jpg --classes ./synset.txt
+3. download any picture of the cat and feed to the classifier:
+   python ./classify_image.py --model ./googlenet_Opset16.onnx.so --image ./cat.jpg --classes ./synset.txt
